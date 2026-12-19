@@ -70,3 +70,21 @@ Not done:
 
 - Dimmed archived style (needs custom widget; approximated with label and disabled controls)
 - Accessibility labels on icon-only buttons
+
+## Sprint status: feature/X2-ui-gaps (closing)
+
+Done:
+
+- 11 Color stripe and description on card
+- 12 Unarchive and view archived (flagged in list)
+- 13 Duplicate `OnSubmit` removed; form logic in `habitFormInput`, tested
+- 14 Value and note via "Log details" dialog (`GetTodayLog`, `SetLogDetails`)
+- Color names in dropdown (`ui/colors.go`, tested)
+- Pointer cursor on buttons (`ui/buttons.go`)
+- Scroll workaround: no text fields in the card list
+
+Deferred to next sprint:
+
+- Dimmed archived style (needs custom widget)
+- Accessibility labels on icon-only buttons
+- Root cause of wheel blocking inside card fields (workaround in place)

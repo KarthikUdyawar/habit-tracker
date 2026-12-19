@@ -1,5 +1,10 @@
 package ui
 
+import (
+	"errors"
+	"strings"
+)
+
 // palette maps display names to the hex values stored in the database.
 // Order here is the order shown in the dropdown.
 var palette = []struct {
@@ -42,4 +47,18 @@ func colorNameForHex(hex string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// habitFormInput normalises raw form values: trims the name, rejects a blank
+// name, and maps the color name to its hex code (default color if unknown).
+func habitFormInput(name, colorName string) (string, string, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return "", "", errors.New("please enter a habit name")
+	}
+	hex, ok := hexForColor(colorName)
+	if !ok {
+		hex, _ = hexForColor(defaultColorName)
+	}
+	return name, hex, nil
 }

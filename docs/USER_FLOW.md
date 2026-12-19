@@ -26,12 +26,13 @@ App opens to the home screen. Empty state shows "No habits yet. Tap + to add you
 2. Done becomes not done, and not done becomes done. The log row is kept; only `completed` changes.
 3. Card updates streak, total, and status.
 
-### Record today's details
+### Log today's details
 
-1. With the habit done today, the value and note fields are enabled.
-2. Enter an optional number (e.g. `5.2`) and an optional note.
-3. Tap **Save details**. A non-number value shows an error dialog and nothing is saved.
-4. Fields are hidden when the habit is not done today or is archived.
+1. With the habit done today and not archived, tap **Log details**.
+2. Dialog opens with optional Value (number, e.g. `5.2`) and Note.
+3. Tap **Save**. A non-number value shows an error dialog and nothing is saved.
+4. Cancel closes the dialog without saving.
+5. The button is hidden when the habit is not done today or is archived.
 
 ### Archive habit
 

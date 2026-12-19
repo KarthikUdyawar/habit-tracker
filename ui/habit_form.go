@@ -41,16 +41,16 @@ func ShowHabitForm(store *db.Store, w fyne.Window, existing *models.Habit, onSav
 			{Text: "Color", Widget: colorSelect},
 		},
 		OnSubmit: func() {
-			hex, ok := hexForColor(colorSelect.Selected)
-			if !ok {
-				hex, _ = hexForColor(defaultColorName)
+			name, hex, err := habitFormInput(nameEntry.Text, colorSelect.Selected)
+			if err != nil {
+				dialog.ShowError(err, w)
+				return
 			}
 
-			var err error
 			if existing == nil {
-				_, err = store.CreateHabit(nameEntry.Text, descEntry.Text, hex)
+				_, err = store.CreateHabit(name, descEntry.Text, hex)
 			} else {
-				err = store.UpdateHabit(existing.ID, nameEntry.Text, descEntry.Text, hex)
+				err = store.UpdateHabit(existing.ID, name, descEntry.Text, hex)
 			}
 			if err != nil {
 				dialog.ShowError(err, w)

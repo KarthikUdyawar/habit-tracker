@@ -3,9 +3,6 @@ package ui
 import (
 	"fmt"
 	"image/color"
-	"strconv"
-	"strings"
-	"time"
 
 	"habit-tracker/db"
 	"habit-tracker/models"
@@ -153,7 +150,9 @@ func (h *Home) makeHabitCard(hs models.HabitWithStats) fyne.CanvasObject {
 	}
 	rows = append(rows, stats, status, checkBtn)
 	if detailsVisible(hs) {
-		rows = append(rows, h.detailsEditor(hs))
+		rows = append(rows, newPointerButton("Log details", func() {
+			showDetailsDialog(h.store, h.window, hs, h.refresh)
+		}))
 	}
 	body := container.NewVBox(rows...)
 
@@ -161,55 +160,6 @@ func (h *Home) makeHabitCard(hs models.HabitWithStats) fyne.CanvasObject {
 	stripe.SetMinSize(fyne.NewSize(6, 0))
 
 	return widget.NewCard("", "", container.NewBorder(nil, nil, stripe, nil, body))
-}
-
-// detailsEditor builds the value and note editor. Callers show it only when
-// detailsVisible is true, so the fields are never shown disabled.
-// needs an existing log row to attach to.
-func (h *Home) detailsEditor(hs models.HabitWithStats) fyne.CanvasObject {
-	value, note, err := h.store.GetTodayLog(hs.ID)
-	if err != nil {
-		return widget.NewLabel("Error loading details: " + err.Error())
-	}
-
-	valueEntry := widget.NewEntry()
-	valueEntry.SetPlaceHolder("Value (optional, e.g. 5.2)")
-	if value != 0 {
-		valueEntry.SetText(strconv.FormatFloat(value, 'f', -1, 64))
-	}
-
-	noteEntry := widget.NewEntry()
-	noteEntry.SetPlaceHolder("Note (optional)")
-	noteEntry.SetText(note)
-
-	saveBtn := newPointerButton("Save details", func() {
-		v, err := parseValue(valueEntry.Text)
-		if err != nil {
-			dialog.ShowError(err, h.window)
-			return
-		}
-		today := time.Now().Format("2006-01-02")
-		if err := h.store.SetLogDetails(hs.ID, today, v, strings.TrimSpace(noteEntry.Text)); err != nil {
-			dialog.ShowError(err, h.window)
-			return
-		}
-		h.refresh()
-	})
-
-	return container.NewVBox(valueEntry, noteEntry, saveBtn)
-}
-
-// parseValue treats blank input as 0 and rejects anything that is not a number.
-func parseValue(s string) (float64, error) {
-	s = strings.TrimSpace(s)
-	if s == "" {
-		return 0, nil
-	}
-	v, err := strconv.ParseFloat(s, 64)
-	if err != nil {
-		return 0, fmt.Errorf("value must be a number, got %q", s)
-	}
-	return v, nil
 }
 
 // parseHex turns "#RRGGBB" into a color, falling back to the theme primary color.

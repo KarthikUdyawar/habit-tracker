@@ -37,7 +37,7 @@ habit_logs (id, habit_id, date, completed, value, note, created_at, UNIQUE(habit
 - `date` is local `YYYY-MM-DD`.
 - `created_at` is UTC RFC3339.
 - Toggling off sets `completed = 0`; the row is kept.
-- `value` and `note` are set through `SetLogDetails` from the card; enabled only when done today and not archived.
+- `value` and `note` are set through `SetLogDetails` from a "Log details" dialog, shown only for habits done today and not archived. The dialog exists because text fields in the scrolling list blocked the mouse wheel.
 - `ON DELETE CASCADE` is enforced (`foreign_keys(1)` is set in the DSN).
 - No migration versioning. `migrate` is `CREATE ... IF NOT EXISTS` only.
 
