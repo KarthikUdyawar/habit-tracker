@@ -1,0 +1,24 @@
+# Build output
+build/
+*.apk
+*.exe
+*.test
+*.out
+coverage.out
+
+# Local data
+*.db
+*.db-wal
+*.db-shm
+.habit-tracker/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Secrets and env
+.env
+.env.*
+!.env.example

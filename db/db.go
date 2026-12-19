@@ -1,0 +1,293 @@
+package db
+
+import (
+	"database/sql"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"habit-tracker/models"
+
+	_ "modernc.org/sqlite"
+)
+
+type Store struct {
+	db *sql.DB
+}
+
+func Open(dbPath string) (*Store, error) {
+	// Ensure directory exists
+	dir := filepath.Dir(dbPath)
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return nil, fmt.Errorf("create db dir: %w", err)
+	}
+
+	dsn := fmt.Sprintf("file:%s?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)", dbPath)
+	db, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return nil, err
+	}
+
+	db.SetMaxOpenConns(1)
+
+	s := &Store{db: db}
+	if err := s.migrate(); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return s, nil
+}
+
+func (s *Store) Close() error {
+	return s.db.Close()
+}
+
+func (s *Store) migrate() error {
+	schema := `
+	CREATE TABLE IF NOT EXISTS habits (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		name TEXT NOT NULL,
+		description TEXT DEFAULT '',
+		color TEXT DEFAULT '#4CAF50',
+		created_at TEXT NOT NULL,
+		archived INTEGER DEFAULT 0
+	);
+
+	CREATE TABLE IF NOT EXISTS habit_logs (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		habit_id INTEGER NOT NULL,
+		date TEXT NOT NULL,
+		completed INTEGER DEFAULT 1,
+		value REAL DEFAULT 0,
+		note TEXT DEFAULT '',
+		created_at TEXT NOT NULL,
+		UNIQUE(habit_id, date),
+		FOREIGN KEY(habit_id) REFERENCES habits(id) ON DELETE CASCADE
+	);
+
+	CREATE INDEX IF NOT EXISTS idx_logs_habit_date ON habit_logs(habit_id, date);
+	`
+	_, err := s.db.Exec(schema)
+	return err
+}
+
+func (s *Store) CreateHabit(name, description, color string) (*models.Habit, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return nil, fmt.Errorf("habit name is required")
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	res, err := s.db.Exec(
+		`INSERT INTO habits (name, description, color, created_at) VALUES (?, ?, ?, ?)`,
+		name, description, color, now,
+	)
+	if err != nil {
+		return nil, err
+	}
+	id, _ := res.LastInsertId()
+	return &models.Habit{
+		ID:          id,
+		Name:        name,
+		Description: description,
+		Color:       color,
+		CreatedAt:   time.Now().UTC(),
+		Archived:    false,
+	}, nil
+}
+
+func (s *Store) ListHabits(includeArchived bool) ([]models.Habit, error) {
+	query := `SELECT id, name, description, color, created_at, archived FROM habits`
+	if !includeArchived {
+		query += ` WHERE archived = 0`
+	}
+	query += ` ORDER BY id ASC`
+
+	rows, err := s.db.Query(query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var habits []models.Habit
+	for rows.Next() {
+		var h models.Habit
+		var created string
+		var archived int
+		if err := rows.Scan(&h.ID, &h.Name, &h.Description, &h.Color, &created, &archived); err != nil {
+			return nil, err
+		}
+		h.CreatedAt, _ = time.Parse(time.RFC3339, created)
+		h.Archived = archived == 1
+		habits = append(habits, h)
+	}
+	return habits, nil
+}
+
+func (s *Store) UpdateHabit(id int64, name, description, color string) error {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return fmt.Errorf("habit name is required")
+	}
+	res, err := s.db.Exec(
+		`UPDATE habits SET name = ?, description = ?, color = ? WHERE id = ?`,
+		name, description, color, id,
+	)
+	if err != nil {
+		return err
+	}
+	return requireOneRow(res, id)
+}
+
+func (s *Store) ArchiveHabit(id int64) error {
+	res, err := s.db.Exec(`UPDATE habits SET archived = 1 WHERE id = ?`, id)
+	if err != nil {
+		return err
+	}
+	return requireOneRow(res, id)
+}
+
+func requireOneRow(res sql.Result, id int64) error {
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return fmt.Errorf("habit %d not found", id)
+	}
+	return nil
+}
+
+func (s *Store) DeleteHabit(id int64) error {
+	_, err := s.db.Exec(`DELETE FROM habits WHERE id = ?`, id)
+	return err
+}
+
+func (s *Store) ToggleToday(habitID int64) (bool, error) {
+	today := time.Now().Format("2006-01-02")
+	now := time.Now().UTC().Format(time.RFC3339)
+
+	var exists int
+	err := s.db.QueryRow(
+		`SELECT COUNT(*) FROM habit_logs WHERE habit_id = ? AND date = ?`,
+		habitID, today,
+	).Scan(&exists)
+	if err != nil {
+		return false, err
+	}
+
+	if exists > 0 {
+		_, err = s.db.Exec(`DELETE FROM habit_logs WHERE habit_id = ? AND date = ?`, habitID, today)
+		return false, err
+	}
+
+	_, err = s.db.Exec(
+		`INSERT INTO habit_logs (habit_id, date, completed, value, note, created_at) VALUES (?, ?, 1, 0, '', ?)`,
+		habitID, today, now,
+	)
+	return true, err
+}
+
+func (s *Store) IsDoneToday(habitID int64) (bool, error) {
+	today := time.Now().Format("2006-01-02")
+	var count int
+	err := s.db.QueryRow(
+		`SELECT COUNT(*) FROM habit_logs WHERE habit_id = ? AND date = ? AND completed = 1`,
+		habitID, today,
+	).Scan(&count)
+	return count > 0, err
+}
+
+func (s *Store) GetStreak(habitID int64) (current, best, total int, err error) {
+	rows, err := s.db.Query(
+		`SELECT date FROM habit_logs WHERE habit_id = ? AND completed = 1 ORDER BY date DESC`,
+		habitID,
+	)
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	defer rows.Close()
+
+	var dates []string
+	for rows.Next() {
+		var d string
+		if err := rows.Scan(&d); err != nil {
+			return 0, 0, 0, err
+		}
+		dates = append(dates, d)
+	}
+	total = len(dates)
+	if total == 0 {
+		return 0, 0, 0, nil
+	}
+
+	// Current streak
+	today := time.Now()
+	expected := today
+	for _, d := range dates {
+		parsed, _ := time.Parse("2006-01-02", d)
+		if parsed.Format("2006-01-02") == expected.Format("2006-01-02") {
+			current++
+			expected = expected.AddDate(0, 0, -1)
+		} else if parsed.Before(expected) {
+			// allow yesterday if today not done yet
+			if current == 0 && parsed.Format("2006-01-02") == today.AddDate(0, 0, -1).Format("2006-01-02") {
+				current++
+				expected = parsed.AddDate(0, 0, -1)
+			} else {
+				break
+			}
+		} else {
+			break
+		}
+	}
+
+	// Best streak
+	best = 1
+	streak := 1
+	for i := 1; i < len(dates); i++ {
+		prev, _ := time.Parse("2006-01-02", dates[i-1])
+		curr, _ := time.Parse("2006-01-02", dates[i])
+		if prev.Sub(curr).Hours() == 24 {
+			streak++
+			if streak > best {
+				best = streak
+			}
+		} else {
+			streak = 1
+		}
+	}
+	if current > best {
+		best = current
+	}
+
+	return current, best, total, nil
+}
+
+func (s *Store) ListWithStats() ([]models.HabitWithStats, error) {
+	habits, err := s.ListHabits(false)
+	if err != nil {
+		return nil, err
+	}
+
+	var result []models.HabitWithStats
+	for _, h := range habits {
+		cur, best, total, err := s.GetStreak(h.ID)
+		if err != nil {
+			return nil, err
+		}
+		done, err := s.IsDoneToday(h.ID)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, models.HabitWithStats{
+			Habit:         h,
+			CurrentStreak: cur,
+			BestStreak:    best,
+			TotalDone:     total,
+			DoneToday:     done,
+		})
+	}
+	return result, nil
+}
