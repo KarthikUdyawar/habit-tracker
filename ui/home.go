@@ -36,7 +36,7 @@ func (h *Home) Content() fyne.CanvasObject {
 	title.TextSize = 24
 	title.TextStyle = fyne.TextStyle{Bold: true}
 
-	addBtn := widget.NewButtonWithIcon("Add Habit", theme.ContentAddIcon(), func() {
+	addBtn := newPointerButtonWithIcon("Add Habit", theme.ContentAddIcon(), func() {
 		ShowHabitForm(h.store, h.window, nil, h.refresh)
 	})
 
@@ -98,7 +98,7 @@ func (h *Home) makeHabitCard(hs models.HabitWithStats) fyne.CanvasObject {
 		status = widget.NewLabel("⬜ Not yet")
 	}
 
-	checkBtn := widget.NewButton("Toggle Today", func() {
+	checkBtn := newPointerButton("Toggle Today", func() {
 		if _, err := h.store.ToggleToday(hs.ID); err != nil {
 			dialog.ShowError(err, h.window)
 			return
@@ -114,13 +114,13 @@ func (h *Home) makeHabitCard(hs models.HabitWithStats) fyne.CanvasObject {
 		checkBtn.Importance = widget.HighImportance
 	}
 
-	editBtn := widget.NewButtonWithIcon("", theme.DocumentCreateIcon(), func() {
+	editBtn := newPointerButtonWithIcon("", theme.DocumentCreateIcon(), func() {
 		ShowHabitForm(h.store, h.window, &hs.Habit, h.refresh)
 	})
 
-	var archiveBtn *widget.Button
+	var archiveBtn *pointerButton
 	if hs.Archived {
-		archiveBtn = widget.NewButtonWithIcon("", theme.ContentUndoIcon(), func() {
+		archiveBtn = newPointerButtonWithIcon("", theme.ContentUndoIcon(), func() {
 			if err := h.store.UnarchiveHabit(hs.ID); err != nil {
 				dialog.ShowError(err, h.window)
 				return
@@ -128,7 +128,7 @@ func (h *Home) makeHabitCard(hs models.HabitWithStats) fyne.CanvasObject {
 			h.refresh()
 		})
 	} else {
-		archiveBtn = widget.NewButtonWithIcon("", theme.DeleteIcon(), func() {
+		archiveBtn = newPointerButtonWithIcon("", theme.DeleteIcon(), func() {
 			dialog.ShowConfirm("Archive habit?",
 				fmt.Sprintf("Archive \"%s\"?", hs.Name),
 				func(ok bool) {
@@ -179,7 +179,7 @@ func (h *Home) detailsEditor(hs models.HabitWithStats) fyne.CanvasObject {
 	noteEntry.SetPlaceHolder("Note (optional)")
 	noteEntry.SetText(note)
 
-	saveBtn := widget.NewButton("Save details", func() {
+	saveBtn := newPointerButton("Save details", func() {
 		v, err := parseValue(valueEntry.Text)
 		if err != nil {
 			dialog.ShowError(err, h.window)
