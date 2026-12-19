@@ -16,6 +16,19 @@ A local-first, offline habit tracking app written in pure Go.
 
 ---
 
+## Install
+
+With Go 1.22+ and the prerequisites below installed:
+
+```bash
+go install github.com/KarthikUdyawar/habit-tracker
+habit-tracker
+```
+
+Android: download `Habit_Tracker-1.0.1-3.apk` from the [Releases page](https://github.com/KarthikUdyawar/habit-tracker/releases).
+
+---
+
 ## 1. Prerequisites
 
 ### Desktop (Linux / macOS / Windows)
