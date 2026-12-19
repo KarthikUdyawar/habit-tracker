@@ -72,3 +72,39 @@ habit_logs (id, habit_id, date, completed, value, note, created_at, UNIQUE(habit
 - Unverified: the Fyne save dialog on Android.
 
 The full file-by-file map is in `docs/EXTENDING.md`.
+
+## Diagram: layers
+
+```mermaid
+flowchart TD
+  main["main.go: start, choose DB path"] --> ui["ui: screens, dialogs, export"]
+  main --> db["db: SQL, streaks, CSV"]
+  ui --> db
+  db --> models["models: data shapes"]
+  ui --> models
+  db --> file[("habits.db (SQLite file)")]
+```
+
+## Diagram: tables
+
+```mermaid
+erDiagram
+  HABITS ||--o{ HABIT_LOGS : "has one per day"
+  HABITS {
+    integer id PK
+    text name
+    text description
+    text color
+    text created_at
+    integer archived
+  }
+  HABIT_LOGS {
+    integer id PK
+    integer habit_id FK
+    text date
+    integer completed
+    real value
+    text note
+    text created_at
+  }
+```

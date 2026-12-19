@@ -42,3 +42,17 @@ Setup: `make run`. For predictable results, start from a fresh database with `ma
 ## Pass criteria
 
 Every box checked. Record the first failing item and what you saw.
+
+## Diagram: test order
+
+```mermaid
+flowchart TD
+  setup["make run on a fresh database"] --> add["Add and edit"]
+  add --> toggle["Toggle and details"]
+  toggle --> archive["Archive and unarchive"]
+  archive --> analyse["Analyse and export"]
+  analyse --> interact["Cursor and scrolling"]
+  interact --> result{"All boxes checked?"}
+  result -->|yes| pass(["Pass"])
+  result -->|no| record["Record first failing item"]
+```

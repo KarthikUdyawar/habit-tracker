@@ -103,3 +103,17 @@ Not done:
 - Charts and heatmaps (next analyse sprint).
 - Android save dialog for export (unverified).
 - Delete habit button (DB method exists).
+
+## Diagram: how to take an item
+
+```mermaid
+flowchart TD
+  pick["Pick the next item"] --> red["Write a failing test"]
+  red --> fail{"make test fails?"}
+  fail -->|no| red
+  fail -->|yes| fix["Write the fix"]
+  fix --> green{"make test passes?"}
+  green -->|no| fix
+  green -->|yes| check["make check"]
+  check --> update["Update this file and the docs"]
+```

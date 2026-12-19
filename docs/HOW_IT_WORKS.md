@@ -576,3 +576,25 @@ Do these on a branch, so you can throw them away.
 | Embedding      | A struct that includes another, gaining its fields and methods. |
 | `_`            | Blank identifier: discard a value.                              |
 | Test table     | A slice of cases looped over by one test.                       |
+
+## Diagram: one tap, end to end
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant B as Toggle button
+  participant H as Home
+  participant S as Store
+  participant D as SQLite
+  U->>B: tap
+  B->>S: ToggleToday
+  S->>D: INSERT ... ON CONFLICT ... RETURNING
+  D-->>S: completed 0 or 1
+  S-->>B: done, error
+  B->>H: refresh
+  H->>S: ListWithStats
+  S->>D: queries for each habit
+  D-->>S: rows
+  S-->>H: habits with stats
+  H-->>U: cards redrawn
+```

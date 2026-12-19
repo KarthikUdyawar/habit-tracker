@@ -58,3 +58,13 @@ docs/            PRD, ROADMAP, ARCHITECTURE, USER_FLOW, UI_DESIGN, TODO
 - Tests added and passing (once harness exists).
 - Affected docs updated.
 - Diff reviewed. No unrelated files.
+
+## Diagram: definition of done
+
+```mermaid
+flowchart LR
+  code["Code change"] --> tests["Tests added and passing"]
+  tests --> fmt["gofmt and go vet clean"]
+  fmt --> docs["Affected docs updated"]
+  docs --> review["Diff reviewed, no unrelated files"]
+```

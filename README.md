@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/Icon.png" width="128" alt="Habit Tracker icon">
+</p>
+
 # Habit Tracker (Go + Fyne + SQLite)
 
 A local-first, offline habit tracking app written in pure Go.
@@ -145,3 +149,12 @@ Enjoy building better habits!
 - `docs/EXTENDING.md`: how to add features
 - `docs/MANUAL_TESTS.md`: UI checklist
 - `docs/TODO.md`: known issues and next steps
+
+## Diagram: tabs
+
+```mermaid
+flowchart LR
+  app["Habit Tracker"] --> habits["Habits: active habits, toggle, log details"]
+  app --> archive["Archive: archived habits, undo"]
+  app --> analyse["Analyse: completion rate, streak, export CSV"]
+```

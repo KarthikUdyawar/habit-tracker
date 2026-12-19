@@ -33,3 +33,13 @@ See `TODO.md` for the bug and gap list.
 ## Unverified
 
 - Desktop database path. Code uses Fyne storage root; README says `~/.habit-tracker`. Confirm by running on desktop.
+
+## Diagram: context
+
+```mermaid
+flowchart LR
+  user(["Person"]) -->|taps, types| app["Habit Tracker app"]
+  app -->|reads and writes| file[("habits.db on the device")]
+  app -->|exports| csv[("habits.csv")]
+  app -. no network .- cloud["Cloud or sync"]
+```

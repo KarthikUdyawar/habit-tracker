@@ -65,3 +65,15 @@ Buttons use `pointerButton` (`ui/buttons.go`) to show the hand cursor on desktop
 
 - Not audited. Icon-only buttons (edit, archive, undo) have no text labels.
 - "Dimmed" archived style is approximated with the "(archived)" label and disabled controls.
+
+## Diagram: habit card
+
+```mermaid
+flowchart TB
+  card["Habit card"] --> name["Name row: edit and archive or undo"]
+  card --> desc["Description, if set"]
+  card --> stats["Stats: streak, best, total"]
+  card --> status["Status: done, not yet, or archived"]
+  card --> toggle["Toggle Today button"]
+  card --> log["Log details button, only if done today and active"]
+```

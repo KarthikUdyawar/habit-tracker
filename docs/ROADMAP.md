@@ -46,3 +46,12 @@ Status: planning. Items marked Done are in `main`.
 ## Not planned
 
 - Accounts, sync, or cloud storage. The app is local-first by design.
+
+## Diagram: where things stand
+
+```mermaid
+flowchart LR
+  done["Done: habits, archive, analyse, CSV, Android APK"] --> next["Next: delete, backup, migrations, a11y"]
+  next --> later["Later: charts, import, reminders, Android checks"]
+  later --> never["Not planned: accounts, sync, cloud"]
+```

@@ -220,3 +220,11 @@ Format:
 - **Context**: Some features were judged too large or unclear for their sprint.
 - **Decision**: Deferred to `docs/ROADMAP.md`: charts and heatmaps, a dimmed archived style, accessibility labels, Delete button, data backup, migrations, Android verification, CSV import, reminders.
 - **Consequences**: The backlog is visible. Items are not started until they have a test-first plan.
+
+## Diagram: superseded decisions
+
+```mermaid
+flowchart LR
+  adr011["ADR-011: archived habits in the main list"] -->|superseded by| adr010["ADR-010: archive tab"]
+  adr007old["Original: untoggle deletes the row"] -->|replaced by| adr007["ADR-007: untoggle keeps the row"]
+```

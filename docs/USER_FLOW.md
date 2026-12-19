@@ -74,3 +74,21 @@ One card per active habit: completion percentage over the last 30 days (today in
 - Delete habit (DB method exists; no button).
 - Edit past days' details.
 - Charts and heatmaps (planned for a later sprint).
+
+## Diagram: main flow
+
+```mermaid
+flowchart TD
+  start(["Open app"]) --> habits["Habits tab"]
+  habits -->|Add Habit| form["Form: name, description, color"]
+  form -->|Save| habits
+  habits -->|Toggle Today| done{"Done today?"}
+  done -->|yes| logBtn["Log details button"]
+  logBtn --> dialog["Dialog: value and note"]
+  dialog -->|Save| habits
+  habits -->|trash icon, confirm| archive["Archive tab"]
+  archive -->|undo icon| habits
+  start --> analyse["Analyse tab"]
+  analyse -->|Export CSV| save["Save dialog"]
+  save --> csv[("habits.csv")]
+```

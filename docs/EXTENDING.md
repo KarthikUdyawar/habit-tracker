@@ -60,3 +60,16 @@ Deleting a habit is a good first feature. `DeleteHabit` already exists in the DB
 - Android is unverified: the database path (`RootURI`) and the CSV save dialog.
 - Desktop data saved in the old Fyne storage path is not migrated.
 - The UI has no automated tests. Use the manual checklist.
+
+## Diagram: the feature recipe
+
+```mermaid
+flowchart TD
+  branch["Create a feature branch"] --> red["Write a failing test"]
+  red --> run["make test: confirm it fails"]
+  run --> impl["Implement until it passes"]
+  impl --> check["make check"]
+  check --> manual["Manual checklist for UI changes"]
+  manual --> docs["Update docs"]
+  docs --> merge["Commit, then merge fast-forward"]
+```

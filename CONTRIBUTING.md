@@ -29,3 +29,13 @@ This runs formatting, `go vet`, tests, and build. All must pass.
 ## Commits
 
 Short imperative subject, e.g. `Fix archive error handling`.
+
+## Diagram: contributing
+
+```mermaid
+flowchart LR
+  branch["Branch from main"] --> check["make check passes"]
+  check --> pr["Open a pull request"]
+  pr --> review["Review"]
+  review --> merge["Merge"]
+```
