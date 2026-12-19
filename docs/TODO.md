@@ -40,6 +40,7 @@ Rule for every item: write a failing test first (TDD). Test infra does not exist
 ## Sprint status: feature/X1-data-model-cleanup
 
 Done:
+
 - 1 Test harness (`db/db_test.go`)
 - 2 Foreign keys enabled
 - 3 Archive error surfaced in UI
@@ -53,4 +54,5 @@ Done:
 - 10 Removed unused `models.HabitLog`
 
 Not done:
+
 - 9 UI inputs for value and note.
