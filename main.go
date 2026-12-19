@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"habit-tracker/db"
 	"habit-tracker/ui"
@@ -36,21 +37,21 @@ func main() {
 }
 
 func getDBPath(a fyne.App) string {
-	// Prefer Fyne storage root (works correctly on Android)
-	uri := a.Storage().RootURI()
-	if uri != nil {
-		p := uri.Path()
-		if p != "" {
-			return filepath.Join(p, "habits.db")
-		}
+	root := ""
+	if uri := a.Storage().RootURI(); uri != nil {
+		root = uri.Path()
 	}
+	home, _ := os.UserHomeDir()
+	return resolveDBPath(runtime.GOOS, root, home)
+}
 
-	// Fallback for desktop / when storage is unavailable
-	home, err := os.UserHomeDir()
-	if err != nil {
+// resolveDBPath picks the database file: Fyne storage on Android, ~/.habit-tracker elsewhere.
+func resolveDBPath(goos, androidRoot, home string) string {
+	if goos == "android" && androidRoot != "" {
+		return filepath.Join(androidRoot, "habits.db")
+	}
+	if home == "" {
 		return "habits.db"
 	}
-	dir := filepath.Join(home, ".habit-tracker")
-	_ = os.MkdirAll(dir, 0755)
-	return filepath.Join(dir, "habits.db")
+	return filepath.Join(home, ".habit-tracker", "habits.db")
 }

@@ -36,15 +36,15 @@ habit_logs (id, habit_id, date, completed, value, note, created_at, UNIQUE(habit
 
 - `date` is local `YYYY-MM-DD`.
 - `created_at` is UTC RFC3339.
-- Toggling off deletes the log row. `completed` is always 1 in practice.
-- `value` and `note` columns exist but nothing writes them.
-- `ON DELETE CASCADE` is declared, but `PRAGMA foreign_keys` is not enabled, so cascade does not run.
+- Toggling off sets `completed = 0`; the row is kept.
+- `value` and `note` are set through `SetLogDetails`; no UI writes them yet.
+- `ON DELETE CASCADE` is enforced (`foreign_keys(1)` is set in the DSN).
 - No migration versioning. `migrate` is `CREATE ... IF NOT EXISTS` only.
 
 ## Database path
 
-- `main.getDBPath`: uses Fyne `Storage().RootURI()` path if set, else `~/.habit-tracker/habits.db`.
-- README says `~/.habit-tracker/habits.db` on desktop. Unverified which branch runs on desktop.
+- `main.resolveDBPath`: Fyne storage root on Android; `~/.habit-tracker/habits.db` on every other platform.
+- Desktop location matches the README. Earlier builds used the Fyne storage path on desktop; existing data there is not migrated.
 
 ## Streaks
 

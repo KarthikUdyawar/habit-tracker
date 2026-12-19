@@ -9,11 +9,10 @@ BUILD_DIR   := build
 APK_OUT     := $(BUILD_DIR)/Habit_Tracker.apk
 GO          ?= go
 FYNE        ?= fyne
-GOBIN       := $(shell $(GO) env GOPATH)/bin
 
 .DEFAULT_GOAL := help
 .PHONY: help deps tools run build bin fmt fmt-check vet test test-verbose cover tidy \
-        apk check clean db-reset
+        md-check md-fix apk check clean db-reset
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -56,13 +55,19 @@ cover: ## Run tests with coverage report
 tidy: ## Tidy go.mod and go.sum
 	$(GO) mod tidy
 
+md-check: ## Check Markdown formatting with Prettier (via npx, no project install)
+	npx --yes prettier --check "**/*.md"
+
+md-fix: ## Format Markdown with Prettier (via npx, no project install)
+	npx --yes prettier --write "**/*.md"
+
 apk: ## Package the Android APK into build/ (needs Android SDK/NDK and `make tools`)
 	@mkdir -p $(BUILD_DIR)
 	$(FYNE) package -os android -appID $(APP_ID) -name "$(APP_NAME)" -icon $(ICON)
 	@mv "$(APP_NAME).apk" $(APK_OUT)
 	@echo "Wrote $(APK_OUT)"
 
-check: fmt-check vet test build ## Run all local quality checks
+check: fmt-check vet test build md-check ## Run all local quality checks
 
 clean: ## Remove build output and coverage files (keeps the database)
 	rm -rf $(BUILD_DIR) coverage.out

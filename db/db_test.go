@@ -3,6 +3,7 @@ package db
 import (
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestOpenCreatesSchemaAndIsIdempotent(t *testing.T) {
@@ -108,5 +109,66 @@ func TestUpdateHabitRejectsBlankName(t *testing.T) {
 		if err := store.UpdateHabit(h.ID, name, "", "#4CAF50"); err == nil {
 			t.Errorf("UpdateHabit(%q): got nil error, want error", name)
 		}
+	}
+}
+
+func TestUntoggleKeepsLogRowWithCompletedZero(t *testing.T) {
+	store, err := Open(filepath.Join(t.TempDir(), "habits.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer store.Close()
+
+	h, err := store.CreateHabit("Read", "", "#4CAF50")
+	if err != nil {
+		t.Fatalf("CreateHabit: %v", err)
+	}
+	if _, err := store.ToggleToday(h.ID); err != nil {
+		t.Fatalf("ToggleToday on: %v", err)
+	}
+	if _, err := store.ToggleToday(h.ID); err != nil {
+		t.Fatalf("ToggleToday off: %v", err)
+	}
+
+	var completed int
+	if err := store.db.QueryRow(
+		`SELECT completed FROM habit_logs WHERE habit_id = ?`, h.ID,
+	).Scan(&completed); err != nil {
+		t.Fatalf("expected log row kept after untoggle: %v", err)
+	}
+	if completed != 0 {
+		t.Errorf("completed after untoggle: got %d, want 0", completed)
+	}
+}
+
+func TestSetLogDetailsStoresValueAndNote(t *testing.T) {
+	store, err := Open(filepath.Join(t.TempDir(), "habits.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer store.Close()
+
+	h, err := store.CreateHabit("Run", "", "#4CAF50")
+	if err != nil {
+		t.Fatalf("CreateHabit: %v", err)
+	}
+	if _, err := store.ToggleToday(h.ID); err != nil {
+		t.Fatalf("ToggleToday: %v", err)
+	}
+
+	today := time.Now().Format("2006-01-02")
+	if err := store.SetLogDetails(h.ID, today, 5.2, "morning run"); err != nil {
+		t.Fatalf("SetLogDetails: %v", err)
+	}
+
+	var value float64
+	var note string
+	if err := store.db.QueryRow(
+		`SELECT value, note FROM habit_logs WHERE habit_id = ? AND date = ?`, h.ID, today,
+	).Scan(&value, &note); err != nil {
+		t.Fatalf("read back: %v", err)
+	}
+	if value != 5.2 || note != "morning run" {
+		t.Errorf("got value=%v note=%q, want value=5.2 note=%q", value, note, "morning run")
 	}
 }

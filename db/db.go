@@ -122,6 +122,9 @@ func (s *Store) ListHabits(includeArchived bool) ([]models.Habit, error) {
 		h.Archived = archived == 1
 		habits = append(habits, h)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	return habits, nil
 }
 
@@ -168,25 +171,35 @@ func (s *Store) ToggleToday(habitID int64) (bool, error) {
 	today := time.Now().Format("2006-01-02")
 	now := time.Now().UTC().Format(time.RFC3339)
 
-	var exists int
+	var completed int
 	err := s.db.QueryRow(
-		`SELECT COUNT(*) FROM habit_logs WHERE habit_id = ? AND date = ?`,
-		habitID, today,
-	).Scan(&exists)
-	if err != nil {
-		return false, err
-	}
-
-	if exists > 0 {
-		_, err = s.db.Exec(`DELETE FROM habit_logs WHERE habit_id = ? AND date = ?`, habitID, today)
-		return false, err
-	}
-
-	_, err = s.db.Exec(
-		`INSERT INTO habit_logs (habit_id, date, completed, value, note, created_at) VALUES (?, ?, 1, 0, '', ?)`,
+		`INSERT INTO habit_logs (habit_id, date, completed, value, note, created_at)
+		 VALUES (?, ?, 1, 0, '', ?)
+		 ON CONFLICT(habit_id, date) DO UPDATE SET completed = 1 - habit_logs.completed
+		 RETURNING completed`,
 		habitID, today, now,
+	).Scan(&completed)
+	return completed == 1, err
+}
+
+// SetLogDetails sets the optional value and note on an existing day's log.
+// It errors if the habit has no log for that date, so it never creates rows.
+func (s *Store) SetLogDetails(habitID int64, date string, value float64, note string) error {
+	res, err := s.db.Exec(
+		`UPDATE habit_logs SET value = ?, note = ? WHERE habit_id = ? AND date = ?`,
+		value, note, habitID, date,
 	)
-	return true, err
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return fmt.Errorf("no log for habit %d on %s", habitID, date)
+	}
+	return nil
 }
 
 func (s *Store) IsDoneToday(habitID int64) (bool, error) {
