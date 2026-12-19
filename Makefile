@@ -6,7 +6,9 @@ APP_BIN     := habit-tracker
 APP_ID      := com.habittracker.app
 ICON        := assets/Icon.png
 BUILD_DIR   := build
-APK_OUT     := $(BUILD_DIR)/Habit_Tracker.apk
+VERSION     ?= 1.0.0
+BUILD       ?= 1
+APK_OUT     := $(BUILD_DIR)/Habit_Tracker-$(VERSION)-$(BUILD).apk
 GO          ?= go
 FYNE        ?= fyne
 
@@ -61,11 +63,12 @@ md-check: ## Check Markdown formatting with Prettier (via npx, no project instal
 md-fix: ## Format Markdown with Prettier (via npx, no project install)
 	npx --yes prettier --write "**/*.md"
 
-apk: ## Package the Android APK into build/ (needs Android SDK/NDK and `make tools`)
+apk: ## Build Android APK into build/ (VERSION=x.y.z BUILD=n; needs Android SDK/NDK and make tools)
 	@mkdir -p $(BUILD_DIR)
-	$(FYNE) package -os android -appID $(APP_ID) -name "$(APP_NAME)" -icon $(ICON)
-	@mv "$(APP_NAME).apk" $(APK_OUT)
-	@echo "Wrote $(APK_OUT)"
+	$(FYNE) package -os android -appID $(APP_ID) -name "$(APP_NAME)" -icon $(ICON) -appVersion $(VERSION) -appBuild $(BUILD)
+	@apk=$$(ls -t *.apk 2>/dev/null | head -1); \
+	if [ -z "$$apk" ]; then echo "fyne wrote no .apk in the project directory; see the fyne output above"; exit 1; fi; \
+	mv "$$apk" "$(APK_OUT)" && echo "Wrote $(APK_OUT)"
 
 check: fmt-check vet test build md-check ## Run all local quality checks
 
