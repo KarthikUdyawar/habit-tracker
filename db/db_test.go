@@ -172,3 +172,107 @@ func TestSetLogDetailsStoresValueAndNote(t *testing.T) {
 		t.Errorf("got value=%v note=%q, want value=5.2 note=%q", value, note, "morning run")
 	}
 }
+
+func TestListWithStatsIncludesArchivedHabitsFlagged(t *testing.T) {
+	store, err := Open(filepath.Join(t.TempDir(), "habits.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer store.Close()
+
+	h, err := store.CreateHabit("Read", "", "#4CAF50")
+	if err != nil {
+		t.Fatalf("CreateHabit: %v", err)
+	}
+	if err := store.ArchiveHabit(h.ID); err != nil {
+		t.Fatalf("ArchiveHabit: %v", err)
+	}
+
+	items, err := store.ListWithStats()
+	if err != nil {
+		t.Fatalf("ListWithStats: %v", err)
+	}
+	if len(items) != 1 {
+		t.Fatalf("got %d habits, want 1 (archived must be listed)", len(items))
+	}
+	if !items[0].Archived {
+		t.Error("archived habit not flagged Archived")
+	}
+}
+
+func TestUnarchiveRestoresHabit(t *testing.T) {
+	store, err := Open(filepath.Join(t.TempDir(), "habits.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer store.Close()
+
+	h, err := store.CreateHabit("Read", "", "#4CAF50")
+	if err != nil {
+		t.Fatalf("CreateHabit: %v", err)
+	}
+	if err := store.ArchiveHabit(h.ID); err != nil {
+		t.Fatalf("ArchiveHabit: %v", err)
+	}
+	if err := store.UnarchiveHabit(h.ID); err != nil {
+		t.Fatalf("UnarchiveHabit: %v", err)
+	}
+
+	items, err := store.ListWithStats()
+	if err != nil {
+		t.Fatalf("ListWithStats: %v", err)
+	}
+	if len(items) != 1 || items[0].Archived {
+		t.Errorf("after unarchive: got %+v, want one non-archived habit", items)
+	}
+}
+
+func TestUnarchiveMissingHabitReturnsError(t *testing.T) {
+	store, err := Open(filepath.Join(t.TempDir(), "habits.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer store.Close()
+
+	if err := store.UnarchiveHabit(999); err == nil {
+		t.Error("UnarchiveHabit on missing id: got nil error, want error")
+	}
+}
+
+func TestGetTodayLogReturnsSavedDetails(t *testing.T) {
+	store, err := Open(filepath.Join(t.TempDir(), "habits.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer store.Close()
+
+	h, err := store.CreateHabit("Run", "", "#4CAF50")
+	if err != nil {
+		t.Fatalf("CreateHabit: %v", err)
+	}
+
+	// No log yet: zero values, no error.
+	value, note, err := store.GetTodayLog(h.ID)
+	if err != nil {
+		t.Fatalf("GetTodayLog without log: %v", err)
+	}
+	if value != 0 || note != "" {
+		t.Errorf("no log: got value=%v note=%q, want zero values", value, note)
+	}
+
+	if _, err := store.ToggleToday(h.ID); err != nil {
+		t.Fatalf("ToggleToday: %v", err)
+	}
+	today := time.Now().Format("2006-01-02")
+	if err := store.SetLogDetails(h.ID, today, 3.5, "easy pace"); err != nil {
+		t.Fatalf("SetLogDetails: %v", err)
+	}
+
+	value, note, err = store.GetTodayLog(h.ID)
+	if err != nil {
+		t.Fatalf("GetTodayLog: %v", err)
+	}
+	if value != 3.5 || note != "easy pace" {
+		t.Errorf("got value=%v note=%q, want 3.5 and %q", value, note, "easy pace")
+	}
+}

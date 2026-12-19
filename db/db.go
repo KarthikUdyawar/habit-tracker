@@ -2,6 +2,7 @@ package db
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -151,6 +152,14 @@ func (s *Store) ArchiveHabit(id int64) error {
 	return requireOneRow(res, id)
 }
 
+func (s *Store) UnarchiveHabit(id int64) error {
+	res, err := s.db.Exec(`UPDATE habits SET archived = 0 WHERE id = ?`, id)
+	if err != nil {
+		return err
+	}
+	return requireOneRow(res, id)
+}
+
 func requireOneRow(res sql.Result, id int64) error {
 	n, err := res.RowsAffected()
 	if err != nil {
@@ -200,6 +209,25 @@ func (s *Store) SetLogDetails(habitID int64, date string, value float64, note st
 		return fmt.Errorf("no log for habit %d on %s", habitID, date)
 	}
 	return nil
+}
+
+// GetTodayLog returns today's value and note. A habit with no log today
+// returns zero values and no error.
+func (s *Store) GetTodayLog(habitID int64) (float64, string, error) {
+	today := time.Now().Format("2006-01-02")
+	var value float64
+	var note string
+	err := s.db.QueryRow(
+		`SELECT value, note FROM habit_logs WHERE habit_id = ? AND date = ?`,
+		habitID, today,
+	).Scan(&value, &note)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, "", nil
+	}
+	if err != nil {
+		return 0, "", err
+	}
+	return value, note, nil
 }
 
 func (s *Store) IsDoneToday(habitID int64) (bool, error) {
@@ -279,7 +307,7 @@ func (s *Store) GetStreak(habitID int64) (current, best, total int, err error) {
 }
 
 func (s *Store) ListWithStats() ([]models.HabitWithStats, error) {
-	habits, err := s.ListHabits(false)
+	habits, err := s.ListHabits(true)
 	if err != nil {
 		return nil, err
 	}

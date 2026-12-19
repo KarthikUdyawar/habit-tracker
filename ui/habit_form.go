@@ -29,11 +29,15 @@ func ShowHabitForm(store *db.Store, w fyne.Window, existing *models.Habit, onSav
 	}, nil)
 	colorSelect.SetSelected("#4CAF50")
 
+	title := "Add Habit"
 	if existing != nil {
+		title = "Edit Habit"
 		nameEntry.SetText(existing.Name)
 		descEntry.SetText(existing.Description)
 		colorSelect.SetSelected(existing.Color)
 	}
+
+	var d dialog.Dialog
 
 	form := &widget.Form{
 		Items: []*widget.FormItem{
@@ -42,12 +46,6 @@ func ShowHabitForm(store *db.Store, w fyne.Window, existing *models.Habit, onSav
 			{Text: "Color", Widget: colorSelect},
 		},
 		OnSubmit: func() {
-			name := nameEntry.Text
-			if name == "" {
-				dialog.ShowInformation("Missing name", "Please enter a habit name.", w)
-				return
-			}
-			desc := descEntry.Text
 			color := colorSelect.Selected
 			if color == "" {
 				color = "#4CAF50"
@@ -55,54 +53,21 @@ func ShowHabitForm(store *db.Store, w fyne.Window, existing *models.Habit, onSav
 
 			var err error
 			if existing == nil {
-				_, err = store.CreateHabit(name, desc, color)
+				_, err = store.CreateHabit(nameEntry.Text, descEntry.Text, color)
 			} else {
-				err = store.UpdateHabit(existing.ID, name, desc, color)
+				err = store.UpdateHabit(existing.ID, nameEntry.Text, descEntry.Text, color)
 			}
 			if err != nil {
 				dialog.ShowError(err, w)
 				return
 			}
+			d.Hide()
 			onSave()
-			// close dialog is handled by the dialog itself after submit in some versions;
-			// we rely on the caller refreshing.
 		},
-		OnCancel: func() {},
+		OnCancel: func() { d.Hide() },
 	}
 
-	title := "Add Habit"
-	if existing != nil {
-		title = "Edit Habit"
-	}
-
-	d := dialog.NewCustom(title, "Close", container.NewPadded(form), w)
+	d = dialog.NewCustom(title, "Close", container.NewPadded(form), w)
 	d.Resize(fyne.NewSize(340, 320))
 	d.Show()
-
-	// Make the form submit button work nicely
-	form.OnSubmit = func() {
-		name := nameEntry.Text
-		if name == "" {
-			dialog.ShowInformation("Missing name", "Please enter a habit name.", w)
-			return
-		}
-		desc := descEntry.Text
-		color := colorSelect.Selected
-		if color == "" {
-			color = "#4CAF50"
-		}
-
-		var err error
-		if existing == nil {
-			_, err = store.CreateHabit(name, desc, color)
-		} else {
-			err = store.UpdateHabit(existing.ID, name, desc, color)
-		}
-		if err != nil {
-			dialog.ShowError(err, w)
-			return
-		}
-		d.Hide()
-		onSave()
-	}
 }

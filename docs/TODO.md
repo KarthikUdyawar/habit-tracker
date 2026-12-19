@@ -56,3 +56,17 @@ Done:
 Not done:
 
 - 9 UI inputs for value and note.
+
+## Sprint status: feature/X2-ui-gaps
+
+Done (automated checks pass; manual UI checks pending):
+
+- 11 Color stripe and description on card
+- 12 Unarchive and view archived (archived habits stay in the list, flagged)
+- 13 Duplicate `OnSubmit` removed; form rewritten
+- 14 Value and note inputs on card (`GetTodayLog` + `SetLogDetails`)
+
+Not done:
+
+- Dimmed archived style (needs custom widget; approximated with label and disabled controls)
+- Accessibility labels on icon-only buttons

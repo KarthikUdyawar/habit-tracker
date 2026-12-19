@@ -1,6 +1,6 @@
 # UI Design — Habit Tracker
 
-Status: as-built. No design tokens file yet. Values below are read from code.
+Status: as-built. No design tokens file yet. Values are read from code.
 
 ## Theme
 
@@ -9,7 +9,7 @@ Status: as-built. No design tokens file yet. Values below are read from code.
 
 ## Colors
 
-Habit colors (picker options, also stored per habit):
+Habit colors (picker options, stored per habit):
 
 | Name            | Hex     |
 | --------------- | ------- |
@@ -21,29 +21,37 @@ Habit colors (picker options, also stored per habit):
 | Cyan            | #00BCD4 |
 | Deep orange     | #FF5722 |
 
-Title text is white. Card color is not rendered yet (see `TODO.md`).
+- Each card has a 6px vertical stripe in the habit's color. Invalid hex falls back to the theme primary color.
+- Title text is white.
 
 ## Typography
 
 - Title: 24pt bold.
-- Card name: bold label.
+- Card name: bold label. Archived habits append " (archived)".
+- Description: wrapped label, shown only when set.
 - Stats: italic label.
-- Status: plain label with emoji (✅ / ⬜).
+- Status: plain label with emoji (✅ done, ⬜ not yet, 🗄 archived).
 
 ## Layout
 
 - Header: title left, "Add Habit" button right.
 - Body: vertical scroll of cards.
-- Card: name row (edit, archive icons at right), stats, status, toggle button.
-- Toggle button: high importance when not done, low when done.
+- Card, top to bottom:
+  - Name row, with edit and archive/unarchive icons at right.
+  - Description (optional).
+  - Stats, status.
+  - Toggle button: high importance when not done, low when done, disabled when archived.
+  - Details: value entry, note entry, "Save details" button.
 
 ## States
 
 - Empty: centered text.
 - Error loading: label with error text.
-- Missing name: info dialog.
-- Confirm archive: confirm dialog.
+- Blank name, non-numeric value, DB error: error dialog.
+- Archive: confirm dialog.
+- Disabled: toggle (archived), details fields (not done today, or archived).
 
 ## Accessibility
 
-- Not audited. Icon-only buttons (edit, archive) have no text label.
+- Not audited. Icon-only buttons (edit, archive, undo) have no text labels.
+- "Dimmed" archived style is approximated with the "(archived)" label and disabled controls. A true opacity change needs a custom widget.
