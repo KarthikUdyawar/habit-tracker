@@ -43,7 +43,7 @@ Habits saved with a color outside this list show as Green in the picker. The pal
   - Description (optional).
   - Stats, status.
   - Toggle button: high importance when not done, low when done, disabled when archived.
-  - Details: value entry, note entry, "Save details" button.
+  - Details (only when done today and not archived): value entry, note entry, "Save details" button.
 
 ## States
 
@@ -51,7 +51,7 @@ Habits saved with a color outside this list show as Green in the picker. The pal
 - Error loading: label with error text.
 - Blank name, non-numeric value, DB error: error dialog.
 - Archive: confirm dialog.
-- Disabled: toggle (archived), details fields (not done today, or archived).
+- Disabled: toggle (archived). Details are hidden, not disabled, when not done today or archived.
 
 ## Accessibility
 

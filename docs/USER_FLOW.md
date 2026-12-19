@@ -31,7 +31,7 @@ App opens to the home screen. Empty state shows "No habits yet. Tap + to add you
 1. With the habit done today, the value and note fields are enabled.
 2. Enter an optional number (e.g. `5.2`) and an optional note.
 3. Tap **Save details**. A non-number value shows an error dialog and nothing is saved.
-4. Fields are disabled when the habit is not done today or is archived.
+4. Fields are hidden when the habit is not done today or is archived.
 
 ### Archive habit
 

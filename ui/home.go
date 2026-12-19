@@ -151,7 +151,10 @@ func (h *Home) makeHabitCard(hs models.HabitWithStats) fyne.CanvasObject {
 		desc.Wrapping = fyne.TextWrapWord
 		rows = append(rows, desc)
 	}
-	rows = append(rows, stats, status, checkBtn, h.detailsEditor(hs))
+	rows = append(rows, stats, status, checkBtn)
+	if detailsVisible(hs) {
+		rows = append(rows, h.detailsEditor(hs))
+	}
 	body := container.NewVBox(rows...)
 
 	stripe := canvas.NewRectangle(parseHex(hs.Color))
@@ -160,8 +163,8 @@ func (h *Home) makeHabitCard(hs models.HabitWithStats) fyne.CanvasObject {
 	return widget.NewCard("", "", container.NewBorder(nil, nil, stripe, nil, body))
 }
 
-// detailsEditor shows today's optional value and note. Editing is only
-// enabled when the habit is done today and not archived, because a value
+// detailsEditor builds the value and note editor. Callers show it only when
+// detailsVisible is true, so the fields are never shown disabled.
 // needs an existing log row to attach to.
 func (h *Home) detailsEditor(hs models.HabitWithStats) fyne.CanvasObject {
 	value, note, err := h.store.GetTodayLog(hs.ID)
@@ -192,12 +195,6 @@ func (h *Home) detailsEditor(hs models.HabitWithStats) fyne.CanvasObject {
 		}
 		h.refresh()
 	})
-
-	if !hs.DoneToday || hs.Archived {
-		valueEntry.Disable()
-		noteEntry.Disable()
-		saveBtn.Disable()
-	}
 
 	return container.NewVBox(valueEntry, noteEntry, saveBtn)
 }
