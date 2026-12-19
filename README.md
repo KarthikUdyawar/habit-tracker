@@ -21,7 +21,7 @@ A local-first, offline habit tracking app written in pure Go.
 ### Desktop (Linux / macOS / Windows)
 
 - Go 1.22 or newer  
-  https://go.dev/dl/
+  <https://go.dev/dl/>
 - A C compiler (required by Fyne for graphics):
   - **Ubuntu/Debian**: `sudo apt install gcc libgl1-mesa-dev xorg-dev`
   - **Fedora**: `sudo dnf install gcc libXcursor-devel libXrandr-devel mesa-libGL-devel libXi-devel`
@@ -32,11 +32,14 @@ A local-first, offline habit tracking app written in pure Go.
 
 - Android SDK + NDK (easiest via Android Studio)
 - Set environment variables:
+
   ```bash
   export ANDROID_HOME=$HOME/Android/Sdk
   export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/<version>
   ```
+
 - Install the Fyne packaging tool:
+
   ```bash
   go install fyne.io/tools/cmd/fyne@latest
   ```
@@ -85,18 +88,15 @@ fyne package -os android -appID com.habittracker.app -name "Habit Tracker" -icon
 
 ## 4. Project Layout
 
-```
+See `docs/EXTENDING.md` for the full file map.
+
+```bash
 habit-tracker/
-├── main.go              # Entry point + DB path logic
-├── go.mod / go.sum
-├── db/
-│   └── db.go            # SQLite store (CRUD + streaks)
-├── models/
-│   └── habit.go         # Data structures
-├── ui/
-│   ├── home.go          # Main list + cards
-│   └── habit_form.go    # Add / Edit dialog
-└── README.md
+├── main.go              # Entry point + DB path
+├── db/                  # SQLite store and tests
+├── models/             # Data structures
+├── ui/                  # Tabs, cards, dialogs, export, colors
+└── docs/               # Product, architecture, UI, TODO, guides
 ```
 
 ---
@@ -123,3 +123,12 @@ habit_logs (
 - You can extend the app with measurable habits (value field already exists in the schema), reminders, or JSON export later.
 
 Enjoy building better habits!
+
+## 7. Documentation
+
+- `docs/PRD.md`: what the app does
+- `docs/ARCHITECTURE.md`: how it's built
+- `docs/USER_FLOW.md` and `docs/UI_DESIGN.md`: screens and behavior
+- `docs/EXTENDING.md`: how to add features
+- `docs/MANUAL_TESTS.md`: UI checklist
+- `docs/TODO.md`: known issues and next steps

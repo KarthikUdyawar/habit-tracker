@@ -1,31 +1,48 @@
 # Roadmap — Habit Tracker
 
-Status: planning. Nothing here is built unless marked done.
+Status: planning. Items marked Done are in `main`.
 
-## Phase 0 — Docs (current sprint)
+## Done
 
-- Document as-built behavior.
-- Record rules for future work in `CLAUDE.md`.
-- Log known issues in `TODO.md`.
+- Habits: create, edit, archive, unarchive, toggle today.
+- Color per habit, picked by name.
+- Optional description, shown on the card.
+- Optional value and note per day, via a "Log details" dialog.
+- Streaks, best streak, total completions.
+- Archive tab.
+- Analyse tab: 30-day completion rate and current streak per habit.
+- CSV export of all habits and logs.
+- Foreign keys enforced; DB tests for the data layer.
 
-## Phase 1 — Correctness
+## Next: polish and safety (small, test-first)
 
-- Fix data and error-handling gaps listed in `TODO.md`.
-- Add test setup and first tests.
+1. **Delete habit button** on archived cards. `DeleteHabit` already exists.
+2. **Database backup on launch.** Copy `habits.db` before any future schema change.
+3. **Migration system.** Versioned migrations with a test, before the next schema change.
+4. **Accessibility labels** on icon-only buttons (edit, archive, undo).
+5. **Dimmed archived style.** Needs a custom widget; currently a label and disabled controls.
 
-## Phase 2 — Usability
+## Later: analysis
 
-- Show habit color and description on the card.
-- Unarchive and view archived habits.
-- Edit past days (optional, decide first).
+1. **Charts.** Bar or line chart for completion over time, per habit.
+2. **Calendar heatmap** of done days.
+3. **Value and note history** per habit, with a simple trend.
+4. **Analyse windows.** Choose 7, 30, or 90 days instead of a fixed 30.
 
-## Later (not committed)
+## Later: data and platform
 
-- Measurable habits (`value` column).
-- Reminders.
-- JSON export.
+1. **Import CSV.** Round-trip the export format; validate before writing.
+2. **Android verification.** Confirm the database path and the CSV save dialog on a device.
+3. **Migrate old desktop data.** Copy from the old Fyne storage path to `~/.habit-tracker`.
+4. **Reminders.** Local notification at a chosen time, if the platform supports it.
 
-## Milestones
+## Known limitations
 
-- M1: test harness runs in `go test ./...`.
-- M2: all P0 items in `TODO.md` closed.
+- Scrolling stops over text fields inside the card list. Workaround: "Log details" dialog. Root cause not confirmed.
+- No automated UI tests. Use `docs/MANUAL_TESTS.md`.
+- `ListWithStats` runs several queries per habit. Fine for tens of habits; revisit at hundreds.
+- Edits to past days are not supported.
+
+## Not planned
+
+- Accounts, sync, or cloud storage. The app is local-first by design.

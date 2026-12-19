@@ -70,3 +70,5 @@ habit_logs (id, habit_id, date, completed, value, note, created_at, UNIQUE(habit
 - `ExportCSV(io.Writer)`: LEFT JOIN of habits to logs, so every habit appears. One row per log. A habit with no logs gets one row with empty log fields. Header: `habit_id, habit_name, habit_description, habit_color, habit_archived, date, completed, value, note`.
 - The Analyse tab and CSV export live in `ui/analyse.go` and `ui/export.go`.
 - Unverified: the Fyne save dialog on Android.
+
+The full file-by-file map is in `docs/EXTENDING.md`.
