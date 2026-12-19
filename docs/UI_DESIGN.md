@@ -9,9 +9,9 @@ Status: as-built. No design tokens file yet. Values are read from code.
 
 ## Colors
 
-Habit colors (picker options, stored per habit):
+Habit colors (picker shows the name; the database stores the hex):
 
-| Name            | Hex     |
+| Name (shown)    | Hex     |
 | --------------- | ------- |
 | Green (default) | #4CAF50 |
 | Blue            | #2196F3 |
@@ -19,7 +19,9 @@ Habit colors (picker options, stored per habit):
 | Pink            | #E91E63 |
 | Purple          | #9C27B0 |
 | Cyan            | #00BCD4 |
-| Deep orange     | #FF5722 |
+| Deep Orange     | #FF5722 |
+
+Habits saved with a color outside this list show as Green in the picker. The palette lives in `ui/colors.go`.
 
 - Each card has a 6px vertical stripe in the habit's color. Invalid hex falls back to the theme primary color.
 - Title text is white.

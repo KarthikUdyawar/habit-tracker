@@ -18,23 +18,18 @@ func ShowHabitForm(store *db.Store, w fyne.Window, existing *models.Habit, onSav
 	descEntry.SetPlaceHolder("Optional description")
 	descEntry.SetMinRowsVisible(2)
 
-	colorSelect := widget.NewSelect([]string{
-		"#4CAF50", // green
-		"#2196F3", // blue
-		"#FF9800", // orange
-		"#E91E63", // pink
-		"#9C27B0", // purple
-		"#00BCD4", // cyan
-		"#FF5722", // deep orange
-	}, nil)
-	colorSelect.SetSelected("#4CAF50")
+	colorSelect := widget.NewSelect(colorOptions(), nil)
+	colorSelect.SetSelected(defaultColorName)
 
 	title := "Add Habit"
 	if existing != nil {
 		title = "Edit Habit"
 		nameEntry.SetText(existing.Name)
 		descEntry.SetText(existing.Description)
-		colorSelect.SetSelected(existing.Color)
+		// Colors outside the palette fall back to the default name.
+		if name, ok := colorNameForHex(existing.Color); ok {
+			colorSelect.SetSelected(name)
+		}
 	}
 
 	var d dialog.Dialog
@@ -46,16 +41,16 @@ func ShowHabitForm(store *db.Store, w fyne.Window, existing *models.Habit, onSav
 			{Text: "Color", Widget: colorSelect},
 		},
 		OnSubmit: func() {
-			color := colorSelect.Selected
-			if color == "" {
-				color = "#4CAF50"
+			hex, ok := hexForColor(colorSelect.Selected)
+			if !ok {
+				hex, _ = hexForColor(defaultColorName)
 			}
 
 			var err error
 			if existing == nil {
-				_, err = store.CreateHabit(nameEntry.Text, descEntry.Text, color)
+				_, err = store.CreateHabit(nameEntry.Text, descEntry.Text, hex)
 			} else {
-				err = store.UpdateHabit(existing.ID, nameEntry.Text, descEntry.Text, color)
+				err = store.UpdateHabit(existing.ID, nameEntry.Text, descEntry.Text, hex)
 			}
 			if err != nil {
 				dialog.ShowError(err, w)
