@@ -88,3 +88,18 @@ Deferred to next sprint:
 - Dimmed archived style (needs custom widget)
 - Accessibility labels on icon-only buttons
 - Root cause of wheel blocking inside card fields (workaround in place)
+
+## Sprint status: feature/X3-archive-export-analyse
+
+Done (automated checks pass; manual checks pending):
+
+- Archive tab: active list excludes archived; Archive tab lists them with unarchive.
+- CSV export: every habit, one row per log, habits without logs included.
+- Analyse tab: 30-day completion rate and current streak per habit.
+- "Export CSV" button on Analyse tab.
+
+Not done:
+
+- Charts and heatmaps (next analyse sprint).
+- Android save dialog for export (unverified).
+- Delete habit button (DB method exists).

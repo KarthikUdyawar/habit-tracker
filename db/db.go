@@ -2,10 +2,13 @@ package db
 
 import (
 	"database/sql"
+	"encoding/csv"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -230,6 +233,81 @@ func (s *Store) GetTodayLog(habitID int64) (float64, string, error) {
 	return value, note, nil
 }
 
+// ExportCSV writes every habit and its logs as CSV, one row per log. A habit
+// with no logs still gets one row with empty log fields, so no habit is dropped.
+func (s *Store) ExportCSV(w io.Writer) error {
+	rows, err := s.db.Query(`
+		SELECT h.id, h.name, h.description, h.color, h.archived,
+		       l.date, l.completed, l.value, l.note
+		FROM habits h
+		LEFT JOIN habit_logs l ON l.habit_id = h.id
+		ORDER BY h.id, l.date`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	cw := csv.NewWriter(w)
+	if err := cw.Write([]string{
+		"habit_id", "habit_name", "habit_description", "habit_color", "habit_archived",
+		"date", "completed", "value", "note",
+	}); err != nil {
+		return err
+	}
+
+	for rows.Next() {
+		var (
+			id                int64
+			name, desc, color string
+			archived          int
+			date, note        sql.NullString
+			completed         sql.NullInt64
+			value             sql.NullFloat64
+		)
+		if err := rows.Scan(&id, &name, &desc, &color, &archived, &date, &completed, &value, &note); err != nil {
+			return err
+		}
+
+		record := []string{
+			strconv.FormatInt(id, 10), name, desc, color, strconv.Itoa(archived),
+			"", "", "", "",
+		}
+		if date.Valid {
+			record[5] = date.String
+			record[6] = strconv.FormatInt(completed.Int64, 10)
+			record[7] = strconv.FormatFloat(value.Float64, 'f', -1, 64)
+			record[8] = note.String
+		}
+		if err := cw.Write(record); err != nil {
+			return err
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+
+	cw.Flush()
+	return cw.Error()
+}
+
+// CompletionRate returns the share of the last `days` calendar days (today
+// included) on which the habit was completed, as a value from 0 to 1.
+func (s *Store) CompletionRate(habitID int64, days int) (float64, error) {
+	if days <= 0 {
+		return 0, fmt.Errorf("days must be positive, got %d", days)
+	}
+	start := time.Now().AddDate(0, 0, -(days - 1)).Format("2006-01-02")
+	var done int
+	err := s.db.QueryRow(
+		`SELECT COUNT(*) FROM habit_logs WHERE habit_id = ? AND completed = 1 AND date >= ?`,
+		habitID, start,
+	).Scan(&done)
+	if err != nil {
+		return 0, err
+	}
+	return float64(done) / float64(days), nil
+}
+
 func (s *Store) IsDoneToday(habitID int64) (bool, error) {
 	today := time.Now().Format("2006-01-02")
 	var count int
@@ -307,6 +385,15 @@ func (s *Store) GetStreak(habitID int64) (current, best, total int, err error) {
 }
 
 func (s *Store) ListWithStats() ([]models.HabitWithStats, error) {
+	return s.statsFor(false)
+}
+
+// ListArchivedWithStats returns only archived habits, for the Archive tab.
+func (s *Store) ListArchivedWithStats() ([]models.HabitWithStats, error) {
+	return s.statsFor(true)
+}
+
+func (s *Store) statsFor(archived bool) ([]models.HabitWithStats, error) {
 	habits, err := s.ListHabits(true)
 	if err != nil {
 		return nil, err
@@ -314,6 +401,9 @@ func (s *Store) ListWithStats() ([]models.HabitWithStats, error) {
 
 	var result []models.HabitWithStats
 	for _, h := range habits {
+		if h.Archived != archived {
+			continue
+		}
 		cur, best, total, err := s.GetStreak(h.ID)
 		if err != nil {
 			return nil, err

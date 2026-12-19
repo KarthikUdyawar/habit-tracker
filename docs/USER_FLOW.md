@@ -4,14 +4,16 @@ Status: as-built.
 
 ## Entry
 
-App opens to the home screen. Empty state shows "No habits yet. Tap + to add your first habit."
+App opens to the Habits tab. Tabs: **Habits**, **Archive**, **Analyse**.
 
-## Flows
+## Habits tab
+
+Shows active habits only. Empty state: "No habits yet. Tap + to add your first habit."
 
 ### Add habit
 
 1. Tap **Add Habit**.
-2. Dialog: Name, Description, Color.
+2. Dialog: Name, Description, Color (picked by name).
 3. Submit. A blank name shows an error dialog and nothing is saved. Otherwise the dialog closes and the list refreshes.
 
 ### Edit habit
@@ -37,22 +39,38 @@ App opens to the home screen. Empty state shows "No habits yet. Tap + to add you
 ### Archive habit
 
 1. Tap the trash icon.
-2. Confirm dialog.
-3. Habit stays in the list marked "(archived)" with "🗄 Archived" status. Toggle and details are disabled.
+2. Confirm. The habit moves to the Archive tab.
+
+## Archive tab
+
+Shows archived habits only. Empty state: "No archived habits."
 
 ### Unarchive habit
 
 1. Tap the undo icon on an archived card.
-2. Habit returns to normal.
+2. Habit moves back to the Habits tab.
+
+## Analyse tab
+
+One card per active habit: completion percentage over the last 30 days (today included) and current streak.
+
+### Export CSV
+
+1. Tap **Export CSV**.
+2. Save dialog suggests `habits.csv`. Choose a location.
+3. Every habit appears, including ones with no logs. One row per log; a habit with no logs has one row with empty date and log fields.
+4. Cancelling the save dialog does nothing.
 
 ## Error paths
 
-- DB error on load: home shows "Error loading habits: ...".
-- DB error on toggle, save, archive, or unarchive: error dialog.
+- DB error on load: that tab shows "Error loading ...".
+- DB error on any action: error dialog.
 - Blank name on add or edit: error dialog.
 - Non-numeric value: error dialog.
+- Export write failure: error dialog.
 
 ## Not in UI
 
-- Delete habit (the DB method exists; no button).
+- Delete habit (DB method exists; no button).
 - Edit past days' details.
+- Charts and heatmaps (planned for a later sprint).

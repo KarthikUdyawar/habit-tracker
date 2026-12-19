@@ -1,7 +1,12 @@
 package db
 
 import (
+	"bytes"
+	"encoding/csv"
+	"fmt"
+	"math"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -173,33 +178,6 @@ func TestSetLogDetailsStoresValueAndNote(t *testing.T) {
 	}
 }
 
-func TestListWithStatsIncludesArchivedHabitsFlagged(t *testing.T) {
-	store, err := Open(filepath.Join(t.TempDir(), "habits.db"))
-	if err != nil {
-		t.Fatalf("Open: %v", err)
-	}
-	defer store.Close()
-
-	h, err := store.CreateHabit("Read", "", "#4CAF50")
-	if err != nil {
-		t.Fatalf("CreateHabit: %v", err)
-	}
-	if err := store.ArchiveHabit(h.ID); err != nil {
-		t.Fatalf("ArchiveHabit: %v", err)
-	}
-
-	items, err := store.ListWithStats()
-	if err != nil {
-		t.Fatalf("ListWithStats: %v", err)
-	}
-	if len(items) != 1 {
-		t.Fatalf("got %d habits, want 1 (archived must be listed)", len(items))
-	}
-	if !items[0].Archived {
-		t.Error("archived habit not flagged Archived")
-	}
-}
-
 func TestUnarchiveRestoresHabit(t *testing.T) {
 	store, err := Open(filepath.Join(t.TempDir(), "habits.db"))
 	if err != nil {
@@ -274,5 +252,142 @@ func TestGetTodayLogReturnsSavedDetails(t *testing.T) {
 	}
 	if value != 3.5 || note != "easy pace" {
 		t.Errorf("got value=%v note=%q, want 3.5 and %q", value, note, "easy pace")
+	}
+}
+
+func TestListWithStatsExcludesArchivedAndArchivedListHasThem(t *testing.T) {
+	store, err := Open(filepath.Join(t.TempDir(), "habits.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer store.Close()
+
+	active, err := store.CreateHabit("Read", "", "#4CAF50")
+	if err != nil {
+		t.Fatalf("CreateHabit active: %v", err)
+	}
+	gone, err := store.CreateHabit("Run", "", "#2196F3")
+	if err != nil {
+		t.Fatalf("CreateHabit archived: %v", err)
+	}
+	if err := store.ArchiveHabit(gone.ID); err != nil {
+		t.Fatalf("ArchiveHabit: %v", err)
+	}
+
+	live, err := store.ListWithStats()
+	if err != nil {
+		t.Fatalf("ListWithStats: %v", err)
+	}
+	if len(live) != 1 || live[0].ID != active.ID {
+		t.Errorf("ListWithStats: got %d habits, want only the active one", len(live))
+	}
+
+	archived, err := store.ListArchivedWithStats()
+	if err != nil {
+		t.Fatalf("ListArchivedWithStats: %v", err)
+	}
+	if len(archived) != 1 || archived[0].ID != gone.ID || !archived[0].Archived {
+		t.Errorf("ListArchivedWithStats: got %d habits, want only the archived one", len(archived))
+	}
+}
+
+func TestExportCSVIncludesHabitsWithoutLogs(t *testing.T) {
+	store, err := Open(filepath.Join(t.TempDir(), "habits.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer store.Close()
+
+	withLog, err := store.CreateHabit("Read", "daily book", "#4CAF50")
+	if err != nil {
+		t.Fatalf("CreateHabit: %v", err)
+	}
+	noLog, err := store.CreateHabit("Run", "", "#2196F3")
+	if err != nil {
+		t.Fatalf("CreateHabit: %v", err)
+	}
+	if _, err := store.ToggleToday(withLog.ID); err != nil {
+		t.Fatalf("ToggleToday: %v", err)
+	}
+	today := time.Now().Format("2006-01-02")
+	if err := store.SetLogDetails(withLog.ID, today, 30, "chapter 3"); err != nil {
+		t.Fatalf("SetLogDetails: %v", err)
+	}
+
+	var buf bytes.Buffer
+	if err := store.ExportCSV(&buf); err != nil {
+		t.Fatalf("ExportCSV: %v", err)
+	}
+
+	records, err := csv.NewReader(&buf).ReadAll()
+	if err != nil {
+		t.Fatalf("output is not valid CSV: %v", err)
+	}
+
+	wantHeader := []string{"habit_id", "habit_name", "habit_description", "habit_color", "habit_archived", "date", "completed", "value", "note"}
+	if strings.Join(records[0], ",") != strings.Join(wantHeader, ",") {
+		t.Fatalf("header = %v, want %v", records[0], wantHeader)
+	}
+
+	var sawNoLog, sawLog bool
+	for _, row := range records[1:] {
+		switch row[0] {
+		case fmt.Sprint(noLog.ID):
+			sawNoLog = true
+			if row[5] != "" {
+				t.Errorf("habit without logs: date = %q, want empty", row[5])
+			}
+		case fmt.Sprint(withLog.ID):
+			sawLog = true
+			if row[5] != today || row[7] != "30" || row[8] != "chapter 3" {
+				t.Errorf("logged row = %v, want date=%s value=30 note=chapter 3", row, today)
+			}
+		}
+	}
+	if !sawNoLog {
+		t.Error("habit with no logs missing from export")
+	}
+	if !sawLog {
+		t.Error("logged habit missing from export")
+	}
+}
+
+func TestCompletionRateLast30Days(t *testing.T) {
+	store, err := Open(filepath.Join(t.TempDir(), "habits.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer store.Close()
+
+	h, err := store.CreateHabit("Read", "", "#4CAF50")
+	if err != nil {
+		t.Fatalf("CreateHabit: %v", err)
+	}
+
+	// Today (done via toggle), yesterday (done), 3 days ago (not done),
+	// 40 days ago (done, but outside the 30-day window).
+	if _, err := store.ToggleToday(h.ID); err != nil {
+		t.Fatalf("ToggleToday: %v", err)
+	}
+	insert := func(daysAgo, completed int) {
+		date := time.Now().AddDate(0, 0, -daysAgo).Format("2006-01-02")
+		if _, err := store.db.Exec(
+			`INSERT INTO habit_logs (habit_id, date, completed, created_at) VALUES (?, ?, ?, ?)`,
+			h.ID, date, completed, time.Now().UTC().Format(time.RFC3339),
+		); err != nil {
+			t.Fatalf("insert log: %v", err)
+		}
+	}
+	insert(1, 1)
+	insert(3, 0)
+	insert(40, 1)
+
+	got, err := store.CompletionRate(h.ID, 30)
+	if err != nil {
+		t.Fatalf("CompletionRate: %v", err)
+	}
+	want := 2.0 / 30.0
+	if math.Abs(got-want) > 1e-9 {
+		t.Errorf("CompletionRate(30) = %v, want %v (2 of 30 days)", got, want)
 	}
 }

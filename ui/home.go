@@ -16,18 +16,26 @@ import (
 )
 
 type Home struct {
-	store  *db.Store
-	window fyne.Window
-	list   *fyne.Container
+	store       *db.Store
+	window      fyne.Window
+	activeList  *fyne.Container
+	archiveList *fyne.Container
+	analyseList *fyne.Container
 }
 
 func NewHome(store *db.Store, w fyne.Window) *Home {
-	h := &Home{store: store, window: w}
-	h.list = container.NewVBox()
+	h := &Home{
+		store:       store,
+		window:      w,
+		activeList:  container.NewVBox(),
+		archiveList: container.NewVBox(),
+		analyseList: container.NewVBox(),
+	}
 	h.refresh()
 	return h
 }
 
+// Content builds three tabs: Habits (active), Archive, and Analyse.
 func (h *Home) Content() fyne.CanvasObject {
 	title := canvas.NewText("Habit Tracker", color.White)
 	title.TextSize = 24
@@ -36,41 +44,56 @@ func (h *Home) Content() fyne.CanvasObject {
 	addBtn := newPointerButtonWithIcon("Add Habit", theme.ContentAddIcon(), func() {
 		ShowHabitForm(h.store, h.window, nil, h.refresh)
 	})
-
 	header := container.NewBorder(nil, nil, title, addBtn)
 
-	scroll := container.NewVScroll(h.list)
-	scroll.SetMinSize(fyne.NewSize(300, 400))
-
-	return container.NewBorder(
+	habitsTab := container.NewBorder(
 		container.NewPadded(header),
 		nil, nil, nil,
-		container.NewPadded(scroll),
+		container.NewPadded(container.NewVScroll(h.activeList)),
+	)
+	archiveTab := container.NewPadded(container.NewVScroll(h.archiveList))
+
+	exportBtn := newPointerButtonWithIcon("Export CSV", theme.DownloadIcon(), func() {
+		showCSVExport(h.store, h.window)
+	})
+	analyseHeader := container.NewBorder(nil, nil, nil, exportBtn)
+	analyseTab := container.NewBorder(
+		container.NewPadded(analyseHeader),
+		nil, nil, nil,
+		container.NewPadded(container.NewVScroll(h.analyseList)),
+	)
+
+	return container.NewAppTabs(
+		container.NewTabItem("Habits", habitsTab),
+		container.NewTabItem("Archive", archiveTab),
+		container.NewTabItem("Analyse", analyseTab),
 	)
 }
 
 func (h *Home) refresh() {
-	h.list.Objects = nil
+	active, activeErr := h.store.ListWithStats()
+	archived, archivedErr := h.store.ListArchivedWithStats()
 
-	items, err := h.store.ListWithStats()
-	if err != nil {
-		h.list.Add(widget.NewLabel("Error loading habits: " + err.Error()))
-		h.list.Refresh()
-		return
-	}
+	fillList(h.activeList, active, activeErr, "No habits yet.\nTap + to add your first habit.", h.makeHabitCard)
+	fillList(h.archiveList, archived, archivedErr, "No archived habits.", h.makeHabitCard)
+	fillAnalyse(h.analyseList, h.store)
+}
 
-	if len(items) == 0 {
-		empty := widget.NewLabel("No habits yet.\nTap + to add your first habit.")
+func fillList(list *fyne.Container, items []models.HabitWithStats, err error, emptyText string, card func(models.HabitWithStats) fyne.CanvasObject) {
+	list.Objects = nil
+	switch {
+	case err != nil:
+		list.Add(widget.NewLabel("Error loading habits: " + err.Error()))
+	case len(items) == 0:
+		empty := widget.NewLabel(emptyText)
 		empty.Alignment = fyne.TextAlignCenter
-		h.list.Add(empty)
-		h.list.Refresh()
-		return
+		list.Add(empty)
+	default:
+		for _, item := range items {
+			list.Add(card(item))
+		}
 	}
-
-	for _, item := range items {
-		h.list.Add(h.makeHabitCard(item))
-	}
-	h.list.Refresh()
+	list.Refresh()
 }
 
 func (h *Home) makeHabitCard(hs models.HabitWithStats) fyne.CanvasObject {

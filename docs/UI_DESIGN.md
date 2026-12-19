@@ -9,7 +9,7 @@ Status: as-built. No design tokens file yet. Values are read from code.
 
 ## Colors
 
-Habit colors (picker shows the name; the database stores the hex):
+The picker shows the name; the database stores the hex.
 
 | Name (shown)    | Hex     |
 | --------------- | ------- |
@@ -21,39 +21,47 @@ Habit colors (picker shows the name; the database stores the hex):
 | Cyan            | #00BCD4 |
 | Deep Orange     | #FF5722 |
 
-Habits saved with a color outside this list show as Green in the picker. The palette lives in `ui/colors.go`.
-
-- Each card has a 6px vertical stripe in the habit's color. Invalid hex falls back to the theme primary color.
+- Each habit card has a 6px vertical stripe in its color. Invalid hex falls back to the theme primary color.
+- Habits saved with a color outside this list show as Green in the picker. The palette lives in `ui/colors.go`.
 - Title text is white.
+
+## Layout
+
+- Three tabs: **Habits**, **Archive**, **Analyse**.
+- Habits tab header: title left, "Add Habit" right.
+- Analyse tab header: "Export CSV" right.
+- Each tab body is a vertical scroll of cards (or a centered empty message).
+
+### Habit card, top to bottom
+
+1. Name row, with edit and archive/unarchive icons at right. Archived habits append " (archived)".
+2. Description (optional, wrapped).
+3. Stats line (streak, best, total), italic.
+4. Status: ✅ done today, ⬜ not yet, 🗄 archived.
+5. Toggle button: high importance when not done, low when done, disabled when archived.
+6. "Log details" button, only when done today and not archived. Opens a dialog.
+
+Text fields are not placed inside the card list, because they blocked the mouse wheel.
 
 ## Typography
 
 - Title: 24pt bold.
-- Card name: bold label. Archived habits append " (archived)".
-- Description: wrapped label, shown only when set.
+- Card name: bold label.
 - Stats: italic label.
-- Status: plain label with emoji (✅ done, ⬜ not yet, 🗄 archived).
 
-## Layout
+## Pointer cursor
 
-- Header: title left, "Add Habit" button right.
-- Body: vertical scroll of cards.
-- Card, top to bottom:
-  - Name row, with edit and archive/unarchive icons at right.
-  - Description (optional).
-  - Stats, status.
-  - Toggle button: high importance when not done, low when done, disabled when archived.
-  - "Log details" button (only when done today and not archived). Opens a dialog with Value and Note.
+Buttons use `pointerButton` (`ui/buttons.go`) to show the hand cursor on desktop.
 
 ## States
 
-- Empty: centered text.
-- Error loading: label with error text.
-- Blank name, non-numeric value, DB error: error dialog.
+- Empty: centered message per tab.
+- Load error: label with error text in the affected tab.
+- Blank name, non-numeric value, DB or export error: error dialog.
 - Archive: confirm dialog.
-- Disabled: toggle (archived). "Log details" is hidden when not done today or archived.
+- Export: save dialog, then an information dialog on success.
 
 ## Accessibility
 
 - Not audited. Icon-only buttons (edit, archive, undo) have no text labels.
-- "Dimmed" archived style is approximated with the "(archived)" label and disabled controls. A true opacity change needs a custom widget.
+- "Dimmed" archived style is approximated with the "(archived)" label and disabled controls.

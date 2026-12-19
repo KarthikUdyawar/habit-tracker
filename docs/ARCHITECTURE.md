@@ -62,3 +62,11 @@ habit_logs (id, habit_id, date, completed, value, note, created_at, UNIQUE(habit
 
 - N+1 queries in `ListWithStats`. Fine for tens of habits.
 - Single connection. Simple, avoids write contention.
+
+## Archive, analytics, and export (sprint X3)
+
+- `ListWithStats` returns active habits. `ListArchivedWithStats` returns archived ones. Both use `statsFor`.
+- `CompletionRate(habitID, days)`: completed days in the last `days` calendar days (today included), divided by `days`. Days with no log count as not done.
+- `ExportCSV(io.Writer)`: LEFT JOIN of habits to logs, so every habit appears. One row per log. A habit with no logs gets one row with empty log fields. Header: `habit_id, habit_name, habit_description, habit_color, habit_archived, date, completed, value, note`.
+- The Analyse tab and CSV export live in `ui/analyse.go` and `ui/export.go`.
+- Unverified: the Fyne save dialog on Android.
