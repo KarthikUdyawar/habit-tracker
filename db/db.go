@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"habit-tracker/models"
+	"github.com/KarthikUdyawar/habit-tracker/models"
 
 	_ "modernc.org/sqlite"
 )

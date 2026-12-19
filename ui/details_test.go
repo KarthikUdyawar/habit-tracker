@@ -3,7 +3,7 @@ package ui
 import (
 	"testing"
 
-	"habit-tracker/models"
+	"github.com/KarthikUdyawar/habit-tracker/models"
 )
 
 func TestDetailsShownOnlyWhenDoneAndActive(t *testing.T) {

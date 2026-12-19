@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"habit-tracker/db"
-	"habit-tracker/ui"
+	"github.com/KarthikUdyawar/habit-tracker/db"
+	"github.com/KarthikUdyawar/habit-tracker/ui"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"

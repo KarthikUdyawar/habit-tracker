@@ -5,7 +5,7 @@ import (
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/storage"
 
-	"habit-tracker/db"
+	"github.com/KarthikUdyawar/habit-tracker/db"
 )
 
 // showCSVExport asks where to save, then writes every habit and log as CSV.

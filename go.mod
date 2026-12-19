@@ -1,4 +1,4 @@
-module habit-tracker
+module github.com/KarthikUdyawar/habit-tracker
 
 go 1.22
 

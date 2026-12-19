@@ -3,8 +3,8 @@ package ui
 import (
 	"fmt"
 
-	"habit-tracker/db"
-	"habit-tracker/models"
+	"github.com/KarthikUdyawar/habit-tracker/db"
+	"github.com/KarthikUdyawar/habit-tracker/models"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
